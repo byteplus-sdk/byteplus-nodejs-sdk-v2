@@ -451,7 +451,7 @@ describe("CLIConfigCredentialProvider", () => {
     });
   });
 
-  it("should keep rotated console-login refresh token in memory", async () => {
+  it("should re-read console-login cache from disk on every refresh without writing", async () => {
     process.env.HOME = "/mock/home";
     process.env.BYTEPLUS_LOGIN_CACHE_DIRECTORY = "/mock/login/cache";
     const loginSession = "console-session";
@@ -519,11 +519,6 @@ describe("CLIConfigCredentialProvider", () => {
     (provider as any).requestFormUrlEncoded = requestFormUrlEncoded;
 
     const first = await provider.resolveCredentials();
-    const memoryCache = (provider as any).consoleLoginTokenCaches.get(
-      cachePath,
-    );
-    memoryCache.issued_at = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    memoryCache.expires_in = 1;
     (provider as any).delegate = undefined;
     const second = await provider.resolveCredentials();
 
@@ -544,14 +539,17 @@ describe("CLIConfigCredentialProvider", () => {
       {
         grant_type: "refresh_token",
         client_id: "login-client-id",
-        refresh_token: "rt2",
+        refresh_token: "rt1",
       },
     );
     expect((fs.readFileSync as jest.Mock).mock.calls).toEqual([
       ["/mock/home/.byteplus/config.json", { encoding: "utf-8" }],
       [cachePath, { encoding: "utf-8" }],
       ["/mock/home/.byteplus/config.json", { encoding: "utf-8" }],
+      [cachePath, { encoding: "utf-8" }],
     ]);
+    expect(fs.openSync).not.toHaveBeenCalled();
+    expect(fs.renameSync).not.toHaveBeenCalled();
   });
 
   it("should refresh SSO token and fetch role credentials from bytepluses.com endpoints", async () => {
