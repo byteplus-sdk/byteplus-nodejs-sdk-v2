@@ -1,20 +1,13 @@
 {
   "actions": [
-    "ModifySessionLog",
-    "CreateSessionLog",
-    "DisableSessionLog",
-    "DescribeNatGatewayAttributes",
-    "DescribeNatGateways",
-    "DescribeNatIpLimitRules",
-    "ModifyNatIpLimitRuleAttributes",
-    "EnableSessionLog",
-    "DeleteSessionLog",
-    "DescribeSessionLogs",
-    "CreateNatGateway",
-    "CreateNatIpLimitRule",
-    "DescribeNatIps"
+    "ModifyNatProxyRuleAttributes",
+    "BatchDeleteNatProxyRules",
+    "CreateNatProxyRule",
+    "DescribeNatProxyRules",
+    "DisableNatProxy",
+    "EnableNatProxy"
   ],
-  "description": "NATGATEWAY: added EnableSessionLog, ModifySessionLog, CreateSessionLog, DeleteSessionLog, DescribeSessionLogs, DisableSessionLog；modified CreateNatGateway, CreateNatIpLimitRule, DescribeNatGatewayAttributes, DescribeNatGateways, DescribeNatIpLimitRules, DescribeNatIps, ModifyNatIpLimitRuleAttributes",
+  "description": "NATGATEWAY: added BatchDeleteNatProxyRules, CreateNatProxyRule, DescribeNatProxyRules, DisableNatProxy, EnableNatProxy, ModifyNatProxyRuleAttributes",
   "modules": "service/natgateway",
   "type": "feature"
 }
