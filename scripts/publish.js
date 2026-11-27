@@ -214,6 +214,18 @@ async function main() {
     );
   }
 
+  // ---- 元数据卡点：缺 repository/homepage/README 等字段直接失败，防止缺口反弹 ----
+  try {
+    execSync(`node ${path.join(__dirname, "check-package-metadata.js")}`, {
+      stdio: "inherit",
+    });
+  } catch {
+    err(
+      "Metadata gate failed. Run `node scripts/sync-package-metadata.js`, commit the changes, then re-run.",
+    );
+    process.exit(1);
+  }
+
   // ---- 收集所有要发布的包目录 ------------------------------------
   const packageDirs = [];
 

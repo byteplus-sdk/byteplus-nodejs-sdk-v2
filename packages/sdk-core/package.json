@@ -1,7 +1,7 @@
 {
   "name": "@byteplus/sdk-core",
   "version": "1.0.2",
-  "description": "BytePlus SDK core package",
+  "description": "Core runtime for the unified BytePlus Node.js SDK (@byteplus/*): request signing, HTTP transport, retries and shared clients.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -40,5 +40,21 @@
     "ts-jest": "^29.4.5",
     "typescript": "^5.2.2"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "homepage": "https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2#readme",
+  "bugs": {
+    "url": "https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2.git",
+    "directory": "packages/sdk-core"
+  },
+  "keywords": [
+    "byteplus",
+    "cloud",
+    "sdk",
+    "nodejs",
+    "sdk-core"
+  ]
 }
