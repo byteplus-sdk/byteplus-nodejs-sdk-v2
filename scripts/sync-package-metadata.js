@@ -28,8 +28,8 @@ function listPackageDirs() {
     if (!fs.existsSync(groupDir)) continue;
     for (const entry of fs.readdirSync(groupDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      const relDir = path.join(group, entry.name);
-      if (fs.existsSync(path.join(ROOT, relDir, "package.json"))) {
+      const relDir = path.posix.join(group, entry.name);
+      if (fs.existsSync(path.join(groupDir, entry.name, "package.json"))) {
         dirs.push(relDir);
       }
     }

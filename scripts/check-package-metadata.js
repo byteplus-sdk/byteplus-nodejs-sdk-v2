@@ -25,8 +25,8 @@ function listPackageDirs() {
     if (!fs.existsSync(groupDir)) continue;
     for (const entry of fs.readdirSync(groupDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      const relDir = path.join(group, entry.name);
-      if (fs.existsSync(path.join(ROOT, relDir, "package.json"))) {
+      const relDir = path.posix.join(group, entry.name);
+      if (fs.existsSync(path.join(groupDir, entry.name, "package.json"))) {
         dirs.push(relDir);
       }
     }
@@ -46,8 +46,17 @@ function checkRoot(errors) {
     }
   }
   const repository = pkg.repository || {};
+  if (repository.type !== "git") {
+    errors.push('root package.json: repository.type must be "git"');
+  }
   if (repository.url !== REPO_URL) {
     errors.push("root package.json: repository.url must be " + REPO_URL);
+  }
+  if (pkg.homepage !== HOMEPAGE) {
+    errors.push("root package.json: homepage must be " + HOMEPAGE);
+  }
+  if (!pkg.bugs || pkg.bugs.url !== BUGS_URL) {
+    errors.push("root package.json: bugs.url must be " + BUGS_URL);
   }
 }
 
@@ -94,9 +103,13 @@ function main() {
     checkOne(relDir, errors);
   }
   if (errors.length > 0) {
+    const hasRootError = errors.some((issue) => issue.startsWith("root package.json:"));
+    const hasWorkspaceError = errors.some((issue) => !issue.startsWith("root package.json:"));
+    const hints = [];
+    if (hasRootError) hints.push("fix root package.json manually");
+    if (hasWorkspaceError) hints.push("run `node scripts/sync-package-metadata.js`");
     console.error(
-      `[metadata-check] FAILED with ${errors.length} issue(s). ` +
-        "Run: node scripts/sync-package-metadata.js",
+      `[metadata-check] FAILED with ${errors.length} issue(s). ${hints.join("; ")}.`,
     );
     for (const issue of errors) {
       console.error(`  - ${issue}`);
