@@ -1,6 +1,6 @@
 {
   "name": "@byteplus/vpn",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "BytePlus vpn SDK for Node.js — part of the unified BytePlus Node.js SDK (@byteplus/*). New projects: install @byteplus/sdk-core together with this package.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",
