@@ -1,6 +1,6 @@
 {
   "name": "@byteplus/ecs",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "BytePlus ecs SDK for Node.js — part of the unified BytePlus Node.js SDK (@byteplus/*). New projects: install @byteplus/sdk-core together with this package.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",

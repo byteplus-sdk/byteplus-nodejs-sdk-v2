@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import fs from "fs";
 import http from "http";
 import https from "https";
@@ -8,13 +7,25 @@ import type { CredentialValue, Provider } from "./types";
 import { EcsRoleCredentialProvider } from "./EcsRoleCredentialProvider";
 import { OidcCredentialProvider } from "./OidcCredentialProvider";
 import { StsAssumeRoleProvider } from "./StsAssumeRoleProvider";
+import {
+  accessTokenToJson,
+  commitTokenCacheRefresh,
+  formatRfc3339,
+  loginTokenCachePath,
+  ssoTokenCachePath,
+  readTokenCacheDocument,
+  type RawJsonObject,
+  type TokenCacheDocument,
+} from "./CLITokenCacheStore";
 import { loadEnv } from "../utils/env";
 import { validateRegion } from "../utils/endpoint-validation";
 
 const DEFAULT_REGION = "ap-southeast-1";
 const MODE_AK = "ak";
-const MODE_RAM_ROLE_ARN = "ramrolearn";
+// 用 AK/SK 调 STS AssumeRole 扮演 IAM 角色的模式，规范名称为 iamrole。
 const MODE_IAM_ROLE = "iamrole";
+// 兼容别名：ramrolearn 为历史名称，行为与 iamrole 完全相同。
+const MODE_RAM_ROLE_ARN = "ramrolearn";
 
 const MODE_OIDC = "oidc";
 const MODE_ECS_ROLE = "ecsrole";
@@ -34,6 +45,86 @@ const CLOUD_IDENTITY_PORTAL_HOST_TEMPLATE =
 const PORTAL_ROLE_CREDENTIALS_PATH = "/federation/credentials";
 const PORTAL_TOKEN_HEADER = "x-bd-cloudidentity-bearer-token";
 const EXPIRE_BUFFER_MS = 60_000;
+
+/** 写回前用于判断 console-login cache 是否已被其他进程更新的字段。 */
+const CONSOLE_LOGIN_BASELINE_KEYS = [
+  "login_session",
+  "client_id",
+  "endpoint_url",
+  "access_token",
+  "refresh_token",
+  "issued_at",
+  "expires_in",
+];
+/** 写回前用于判断 SSO token cache 是否已被其他进程更新的字段。 */
+const SSO_BASELINE_KEYS = [
+  "start_url",
+  "session_name",
+  "client_id",
+  "client_secret",
+  "access_token",
+  "refresh_token",
+  "expires_at",
+];
+
+/**
+ * CLIConfigCredentialProvider 构造参数。
+ */
+export interface CLIConfigCredentialProviderOptions {
+  /** 配置文件路径；未设置时按 BYTEPLUS_CLI_CONFIG_FILE > ~/.byteplus/config.json 解析 */
+  configPath?: string;
+  /** profile 名称；未设置时按 BYTEPLUS_PROFILE / BYTEPLUS_CLI_PROFILE > current > default 解析 */
+  profile?: string;
+}
+
+/**
+ * refreshCliCredentials 的返回结果。
+ */
+export interface RefreshCliCredentialsResult {
+  /** 可用的凭证 */
+  credentials: CredentialValue;
+  /** 本次是否调用了 OAuth refresh；cache 中的 token 仍有效时为 false */
+  refreshed: boolean;
+  /** 刷新结果是否已写回 token cache */
+  persisted: boolean;
+  /**
+   * 写回失败的原因（如目录不可写、磁盘已满）。凭证本身仍然可用，下一个进程会重新刷新。
+   * 其他进程正在写回、cache 已被 logout 删除或已被其他进程更新时不写回，
+   * 此时 persisted 为 false 且 persistError 为 undefined。
+   */
+  persistError?: Error;
+}
+
+interface TokenRefreshOutcome {
+  refreshed: boolean;
+  persisted: boolean;
+  persistError?: Error;
+}
+
+/**
+ * 解析 CLI 配置文件路径（CLIConfigCredentialProvider 与 CLIOrDefaultCredentialProvider 共用）。
+ * 优先级：configPath 参数 > BYTEPLUS_CLI_CONFIG_FILE 环境变量（相对路径基于用户主目录）> ~/.byteplus/config.json。
+ *
+ * @internal
+ */
+export function resolveCliConfigFilePath(configPath?: string): string {
+  if (configPath) {
+    return path.resolve(configPath);
+  }
+  // 兼容 Windows（USERPROFILE）和 Unix（HOME）
+  const homeDir = process.env.HOME || process.env.USERPROFILE;
+  if (!homeDir) {
+    throw new Error(
+      "HOME / USERPROFILE environment variable is not set; unable to locate config file",
+    );
+  }
+  // 优先使用环境变量指定的配置文件路径
+  const configFilePath = loadEnv()?.credentials?.configFilePath;
+  if (configFilePath) {
+    return path.resolve(homeDir, configFilePath);
+  }
+  return path.resolve(homeDir, ".byteplus/config.json");
+}
 
 /**
  * 内部 Provider：将一份带过期时间的 STS 临时凭证缓存为 Provider，
@@ -69,13 +160,19 @@ class ExpiringCredentialDelegate implements Provider {
  * 从 CLI 配置文件 ~/.byteplus/config.json 读取凭证。
  *
  * 配置文件路径优先级：
- *   1. 环境变量 BYTEPLUS_CLI_CONFIG_FILE（如果设置）
- *   2. ${HOME || USERPROFILE}/.byteplus/config.json
+ *   1. 构造参数 configPath（如果设置）
+ *   2. 环境变量 BYTEPLUS_CLI_CONFIG_FILE（如果设置）
+ *   3. ${HOME || USERPROFILE}/.byteplus/config.json
  *
  * Profile 选择：
- *   - BYTEPLUS_PROFILE / BYTEPLUS_CLI_PROFILE > configData.current > default
+ *   - 构造参数 profile > BYTEPLUS_PROFILE / BYTEPLUS_CLI_PROFILE > configData.current > default
  *
  * 按 profile.mode（大小写不敏感）分发，空 mode 等价于 ak。
+ *
+ * console-login / SSO 模式每次续期都重新读取磁盘上的 token cache，access_token
+ * 未进入 60 秒到期窗口则直接使用，否则用 cache 中的 refresh_token 刷新，结果只保存在
+ * 内存中，不写任何文件。需要写回 cache 时使用 PersistentCLIConfigCredentialProvider
+ * 或 refreshCliCredentials。
  */
 export class CLIConfigCredentialProvider implements Provider {
   readonly providerName = "CLIConfigCredentialProvider";
@@ -89,8 +186,21 @@ export class CLIConfigCredentialProvider implements Provider {
     this.forceCredentialRefresh = true;
   }
   private profileName = "default";
-  private readonly consoleLoginTokenCaches = new Map<string, any>();
-  private readonly ssoTokenCaches = new Map<string, any>();
+  private pending?: Promise<CredentialValue>;
+  private readonly configPathOverride?: string;
+  private readonly profileOverride?: string;
+  /** 为 true 时 console-login / SSO 续期结果按共享 cache 协议写回 token cache。 */
+  protected persistTokenCache = false;
+  /** 最近一次走完整流程时的刷新 / 写回结果。 */
+  protected refreshOutcome: TokenRefreshOutcome = {
+    refreshed: false,
+    persisted: false,
+  };
+
+  constructor(options: CLIConfigCredentialProviderOptions = {}) {
+    this.configPathOverride = this.trimToUndefined(options.configPath);
+    this.profileOverride = this.trimToUndefined(options.profile);
+  }
 
   async resolveCredentials(): Promise<CredentialValue> {
     if (this.delegate) {
@@ -105,6 +215,17 @@ export class CLIConfigCredentialProvider implements Provider {
       }
     }
 
+    // 进程内并发调用共享同一次解析 / 刷新。
+    if (!this.pending) {
+      this.pending = this.resolveFromConfig().finally(() => {
+        this.pending = undefined;
+      });
+    }
+    return this.pending;
+  }
+
+  private async resolveFromConfig(): Promise<CredentialValue> {
+    this.refreshOutcome = { refreshed: false, persisted: false };
     const configPath = this.resolveConfigPath();
 
     if (!fs.existsSync(configPath)) {
@@ -142,9 +263,9 @@ export class CLIConfigCredentialProvider implements Provider {
       case "":
       case MODE_AK:
         return this.resolveAK(profile);
-      case MODE_RAM_ROLE_ARN:
       case MODE_IAM_ROLE:
-        return this.resolveRamRoleArn(profile);
+      case MODE_RAM_ROLE_ARN: // 兼容别名
+        return this.resolveIamRole(profile);
       case MODE_OIDC:
         return this.resolveOIDC(profile);
       case MODE_ECS_ROLE:
@@ -178,7 +299,7 @@ export class CLIConfigCredentialProvider implements Provider {
     };
   }
 
-  private resolveRamRoleArn(profile: any): Promise<CredentialValue> {
+  private resolveIamRole(profile: any): Promise<CredentialValue> {
     const accessKeyId: string | undefined = profile["access-key"];
     const secretAccessKey: string | undefined = profile["secret-key"];
     const accountId: string | undefined = this.trimToUndefined(
@@ -195,12 +316,12 @@ export class CLIConfigCredentialProvider implements Provider {
 
     if (!accessKeyId || !secretAccessKey) {
       throw new Error(
-        `${this.providerName}: profile '${this.profileName}' mode is RamRoleArn but access-key/secret-key is not set.`,
+        `${this.providerName}: profile '${this.profileName}' mode is iamrole but access-key/secret-key is not set.`,
       );
     }
     if (!roleTrn) {
       throw new Error(
-        `${this.providerName}: profile '${this.profileName}' mode is RamRoleArn but role-trn (or account-id/role-name) is not set.`,
+        `${this.providerName}: profile '${this.profileName}' mode is iamrole but role-trn (or account-id/role-name) is not set.`,
       );
     }
 
@@ -351,19 +472,16 @@ export class CLIConfigCredentialProvider implements Provider {
       );
     }
 
-    const tokenCachePath = this.resolveSsoTokenCachePath(
-      configPath,
+    const tokenCachePath = ssoTokenCachePath(
+      path.join(path.dirname(configPath), SSO_CACHE_DIR),
       startUrl,
       sessionName,
     );
 
-    // 与 Python SDK 对齐：仅在内存缓存为空时从磁盘 bootstrap 一次，
-    // 之后复用内存缓存（含轮换后的 refresh_token），SDK 永不写盘。
-    let tokenCache = this.ssoTokenCaches.get(tokenCachePath);
-    if (!tokenCache) {
-      tokenCache = this.loadSsoTokenCache(tokenCachePath);
-      this.ssoTokenCaches.set(tokenCachePath, tokenCache);
-    }
+    // 每次续期都重新读取磁盘 cache：复用 bp 或其他进程写回的 token；
+    // cache 被删除（bp sso logout）后直接报错，不会用内存中的旧 refresh_token 续期。
+    const tokenCacheDoc = this.loadSsoTokenCache(tokenCachePath);
+    const tokenCache = tokenCacheDoc.data;
 
     let accessToken = this.trimToUndefined(tokenCache.access_token);
 
@@ -375,7 +493,7 @@ export class CLIConfigCredentialProvider implements Provider {
 
     if (this.isSsoAccessTokenExpired(tokenCache.expires_at, tokenCachePath)) {
       accessToken = await this.refreshSsoAccessToken(
-        tokenCache,
+        tokenCacheDoc,
         region,
         tokenCachePath,
       );
@@ -443,17 +561,12 @@ export class CLIConfigCredentialProvider implements Provider {
     const cacheDir =
       process.env[LOGIN_CACHE_DIRECTORY_ENV] ||
       path.join(path.dirname(configPath), LOGIN_CACHE_DIR);
-    const cachePath = path.join(
-      cacheDir,
-      `${crypto.createHash("sha1").update(loginSession).digest("hex")}.json`,
-    );
-    let tokenCache = this.consoleLoginTokenCaches.get(cachePath);
-    if (!tokenCache) {
-      tokenCache = this.loadConsoleLoginCache(cachePath);
-      this.consoleLoginTokenCaches.set(cachePath, tokenCache);
-    }
+    const cachePath = loginTokenCachePath(cacheDir, loginSession);
 
-    const cached = this.forceCredentialRefresh ? undefined : this.tryApplyConsoleLoginCache(tokenCache, cachePath);
+    // 每次续期都重新读取磁盘 cache：复用 bp 或其他进程写回的 token；
+    // cache 被删除（bp logout）后直接报错，不会用内存中的旧 refresh_token 续期。
+    const tokenCacheDoc = this.loadConsoleLoginCache(cachePath);
+    const cached = this.forceCredentialRefresh ? undefined : this.tryApplyConsoleLoginCache(tokenCacheDoc.data, cachePath);
     if (cached) {
       this.delegate = new ExpiringCredentialDelegate(
         cached.credentials,
@@ -463,40 +576,12 @@ export class CLIConfigCredentialProvider implements Provider {
       return cached.credentials;
     }
 
-    try {
-      const credentials = await this.refreshConsoleLoginWithOAuth(tokenCache, cachePath);
-      this.forceCredentialRefresh = false;
-      return credentials;
-    } catch (err: any) {
-      if (!this.isInvalidGrantError(err)) {
-        throw err;
-      }
-
-      const diskCache = this.loadConsoleLoginCache(cachePath);
-      if (diskCache.refresh_token === tokenCache.refresh_token) {
-        throw new Error(
-          `${this.providerName}: console-login refresh token rejected by signin service (disk cache has the same RT); please run 'bp login' to re-authenticate. underlying error: ${err.message}`,
-        );
-      }
-
-      tokenCache = diskCache;
-      this.consoleLoginTokenCaches.set(cachePath, tokenCache);
-      const diskCached = this.forceCredentialRefresh ? undefined : this.tryApplyConsoleLoginCache(tokenCache, cachePath);
-      if (diskCached) {
-        this.delegate = new ExpiringCredentialDelegate(
-          diskCached.credentials,
-          diskCached.expiresAtMs,
-          this.providerName,
-        );
-        return diskCached.credentials;
-      }
-      const credentials = await this.refreshConsoleLoginWithOAuth(tokenCache, cachePath);
-      this.forceCredentialRefresh = false;
-      return credentials;
-    }
+    const credentials = await this.refreshConsoleLoginWithOAuth(tokenCacheDoc, cachePath);
+    this.forceCredentialRefresh = false;
+    return credentials;
   }
 
-  private loadConsoleLoginCache(cachePath: string): any {
+  private loadConsoleLoginCache(cachePath: string): TokenCacheDocument {
     if (!fs.existsSync(cachePath)) {
       throw new Error(
         `${this.providerName}: console-login token cache file '${cachePath}' does not exist; please run 'bp login' to re-authenticate.`,
@@ -504,8 +589,13 @@ export class CLIConfigCredentialProvider implements Provider {
     }
 
     try {
-      return JSON.parse(fs.readFileSync(cachePath, { encoding: "utf-8" }));
+      return readTokenCacheDocument(cachePath);
     } catch (err: any) {
+      if (err?.code === "ENOENT") {
+        throw new Error(
+          `${this.providerName}: console-login token cache file '${cachePath}' does not exist; please run 'bp login' to re-authenticate.`,
+        );
+      }
       throw new Error(
         `${this.providerName}: failed to parse console-login token cache '${cachePath}': ${err.message}; please run 'bp login' to re-authenticate.`,
       );
@@ -538,9 +628,10 @@ export class CLIConfigCredentialProvider implements Provider {
   }
 
   private async refreshConsoleLoginWithOAuth(
-    tokenCache: any,
+    tokenCacheDoc: TokenCacheDocument,
     cachePath: string,
   ): Promise<CredentialValue> {
+    const tokenCache = tokenCacheDoc.data;
     const refreshToken = this.trimToUndefined(tokenCache.refresh_token);
     const clientId = this.trimToUndefined(tokenCache.client_id);
     const endpoint =
@@ -568,10 +659,21 @@ export class CLIConfigCredentialProvider implements Provider {
       requestBody.scope = scope;
     }
 
-    const tokenResp = await this.requestFormUrlEncoded(
-      `${endpoint.replace(/\/+$/, "")}${CONSOLE_LOGIN_TOKEN_PATH}`,
-      requestBody,
-    );
+    const issuedAtMs = Date.now();
+    let tokenResp: any;
+    try {
+      tokenResp = await this.requestFormUrlEncoded(
+        `${endpoint.replace(/\/+$/, "")}${CONSOLE_LOGIN_TOKEN_PATH}`,
+        requestBody,
+      );
+    } catch (err: any) {
+      if (this.isInvalidGrantError(err)) {
+        throw new Error(
+          `${this.providerName}: console-login refresh token rejected by signin service; please run 'bp login' to re-authenticate. underlying error: ${err.message}`,
+        );
+      }
+      throw err;
+    }
     const accessToken = tokenResp.access_token;
     const expiresIn = Number(tokenResp.expires_in);
     if (!accessToken || !expiresIn || expiresIn <= 0) {
@@ -580,21 +682,11 @@ export class CLIConfigCredentialProvider implements Provider {
       );
     }
 
-    // 与 Python SDK 对齐：只更新内存 cache，不写回 CLI cache/config。
-    tokenCache.access_token = accessToken;
-    if (this.trimToUndefined(tokenResp.refresh_token)) {
-      tokenCache.refresh_token = tokenResp.refresh_token;
-    }
-    if (this.trimToUndefined(tokenResp.id_token)) {
-      tokenCache.id_token = tokenResp.id_token;
-    }
-    if (this.trimToUndefined(tokenResp.token_type)) {
-      tokenCache.token_type = tokenResp.token_type;
-    }
-    tokenCache.issued_at = new Date().toISOString();
-    tokenCache.expires_in = expiresIn;
-
-    const refreshed = this.tryApplyConsoleLoginCache(tokenCache, cachePath);
+    const issuedAt = formatRfc3339(issuedAtMs);
+    const refreshed = this.tryApplyConsoleLoginCache(
+      { access_token: accessToken, issued_at: issuedAt, expires_in: expiresIn },
+      cachePath,
+    );
     if (!refreshed) {
       throw new Error(
         `${this.providerName}: console-login refresh succeeded but the new access_token could not be parsed into STS credentials`,
@@ -605,7 +697,54 @@ export class CLIConfigCredentialProvider implements Provider {
       refreshed.expiresAtMs,
       this.providerName,
     );
+    this.refreshOutcome.refreshed = true;
+
+    // 默认只在内存中使用刷新结果；persistTokenCache 时按共享 cache 协议写回。
+    if (this.persistTokenCache) {
+      const patch: Record<string, string> = {
+        access_token: accessTokenToJson(accessToken),
+        issued_at: JSON.stringify(issuedAt),
+        expires_in: JSON.stringify(expiresIn),
+      };
+      // refresh_token 等字段仅当服务端返回新值时更新（与 bp CLI 行为对齐）。
+      for (const key of ["refresh_token", "token_type", "id_token", "scope"]) {
+        if (this.trimToUndefined(tokenResp[key])) {
+          patch[key] = JSON.stringify(tokenResp[key]);
+        }
+      }
+      this.persistRefreshedToken(
+        cachePath,
+        tokenCacheDoc.raw,
+        CONSOLE_LOGIN_BASELINE_KEYS,
+        patch,
+      );
+    }
     return refreshed.credentials;
+  }
+
+  /**
+   * 把刷新结果写回 token cache。其他进程正在写回、cache 已被删除或已被其他进程更新时
+   * 不写回也不报错；其他失败记录在 refreshOutcome.persistError 中，不影响已取得的凭证。
+   */
+  private persistRefreshedToken(
+    cachePath: string,
+    baseline: RawJsonObject,
+    baselineKeys: string[],
+    patch: Record<string, string>,
+  ): void {
+    try {
+      const skipped = commitTokenCacheRefresh(
+        cachePath,
+        baseline,
+        baselineKeys,
+        patch,
+      );
+      this.refreshOutcome.persisted = skipped === undefined;
+    } catch (err: any) {
+      this.refreshOutcome.persistError = new Error(
+        `${this.providerName}: refreshed token could not be saved to '${cachePath}': ${err?.message}`,
+      );
+    }
   }
 
   private parseConsoleLoginAccessToken(
@@ -674,23 +813,7 @@ export class CLIConfigCredentialProvider implements Provider {
     return issuedAtMs + expiresIn * 1000;
   }
 
-  private resolveSsoTokenCachePath(
-    configPath: string,
-    startUrl: string,
-    sessionName: string,
-  ): string {
-    const payload = JSON.stringify({
-      start_url: startUrl,
-      session_name: sessionName,
-    });
-    const fileName = `${crypto
-      .createHash("sha1")
-      .update(payload)
-      .digest("hex")}.json`;
-    return path.join(path.dirname(configPath), SSO_CACHE_DIR, fileName);
-  }
-
-  private loadSsoTokenCache(tokenCachePath: string): any {
+  private loadSsoTokenCache(tokenCachePath: string): TokenCacheDocument {
     if (!fs.existsSync(tokenCachePath)) {
       throw new Error(
         `${this.providerName}: SSO token cache file not found at '${tokenCachePath}'; please run 'bp sso login' to re-authenticate.`,
@@ -698,8 +821,13 @@ export class CLIConfigCredentialProvider implements Provider {
     }
 
     try {
-      return JSON.parse(fs.readFileSync(tokenCachePath, { encoding: "utf-8" }));
+      return readTokenCacheDocument(tokenCachePath);
     } catch (err: any) {
+      if (err?.code === "ENOENT") {
+        throw new Error(
+          `${this.providerName}: SSO token cache file not found at '${tokenCachePath}'; please run 'bp sso login' to re-authenticate.`,
+        );
+      }
       throw new Error(
         `${this.providerName}: failed to parse SSO token cache '${tokenCachePath}': ${err.message}; please run 'bp sso login' to re-authenticate.`,
       );
@@ -721,14 +849,16 @@ export class CLIConfigCredentialProvider implements Provider {
         `${this.providerName}: failed to parse expires_at in '${tokenCachePath}'; please run 'bp sso login' to re-authenticate.`,
       );
     }
-    return Date.now() > expiresAtMs;
+    // 进入 60 秒到期窗口即视为过期。
+    return Date.now() >= expiresAtMs - EXPIRE_BUFFER_MS;
   }
 
   private async refreshSsoAccessToken(
-    tokenCache: any,
+    tokenCacheDoc: TokenCacheDocument,
     region: string,
     tokenCachePath: string,
   ): Promise<string> {
+    const tokenCache = tokenCacheDoc.data;
     const refreshToken = this.trimToUndefined(tokenCache.refresh_token);
     const clientId = this.trimToUndefined(tokenCache.client_id);
     const clientSecret = this.trimToUndefined(tokenCache.client_secret);
@@ -762,12 +892,22 @@ export class CLIConfigCredentialProvider implements Provider {
       "{region}",
       region,
     )}${OAUTH_TOKEN_PATH}`;
-    const tokenResp = await this.requestJson("POST", tokenUrl, {
-      grant_type: "refresh_token",
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-    });
+    let tokenResp: any;
+    try {
+      tokenResp = await this.requestJson("POST", tokenUrl, {
+        grant_type: "refresh_token",
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+      });
+    } catch (err: any) {
+      if (this.isInvalidGrantError(err)) {
+        throw new Error(
+          `${this.providerName}: SSO refresh token rejected by the authorization server; please run 'bp sso login' to re-authenticate. underlying error: ${err.message}`,
+        );
+      }
+      throw err;
+    }
 
     const accessToken = this.trimToUndefined(tokenResp.access_token);
     if (!accessToken) {
@@ -781,15 +921,27 @@ export class CLIConfigCredentialProvider implements Provider {
       );
     }
 
-    // 与 Python SDK 对齐：只更新内存 cache（保留轮换后的 refresh_token 供后续刷新周期使用），
-    // 永不写回磁盘，避免与 bp cli 的并发写冲突——bp cli 是唯一写入方。
-    tokenCache.access_token = accessToken;
-    if (this.trimToUndefined(tokenResp.refresh_token)) {
-      tokenCache.refresh_token = tokenResp.refresh_token;
+    this.refreshOutcome.refreshed = true;
+
+    // 默认只在内存中使用刷新结果；persistTokenCache 时先按共享 cache 协议写回 OAuth token，
+    // 再由调用方调 Portal 获取角色 STS（角色 STS 只保存在内存中）。
+    if (this.persistTokenCache) {
+      const patch: Record<string, string> = {
+        access_token: JSON.stringify(accessToken),
+        expires_at: JSON.stringify(
+          formatRfc3339(Date.now() + Number(tokenResp.expires_in) * 1000),
+        ),
+      };
+      if (this.trimToUndefined(tokenResp.refresh_token)) {
+        patch.refresh_token = JSON.stringify(tokenResp.refresh_token);
+      }
+      this.persistRefreshedToken(
+        tokenCachePath,
+        tokenCacheDoc.raw,
+        SSO_BASELINE_KEYS,
+        patch,
+      );
     }
-    tokenCache.expires_at = new Date(
-      Date.now() + Number(tokenResp.expires_in) * 1000,
-    ).toISOString();
 
     return accessToken;
   }
@@ -903,7 +1055,10 @@ export class CLIConfigCredentialProvider implements Provider {
               res.statusCode < 200 ||
               res.statusCode >= 300
             ) {
-              reject(new Error(`HTTP ${res.statusCode}: ${raw}`));
+              const error = new Error(`HTTP ${res.statusCode}: ${raw}`) as any;
+              error.statusCode = res.statusCode;
+              error.rawBody = raw;
+              reject(error);
               return;
             }
             try {
@@ -997,28 +1152,19 @@ export class CLIConfigCredentialProvider implements Provider {
 
   /**
    * 解析配置文件路径。
-   * 优先级：BYTEPLUS_CLI_CONFIG_FILE 环境变量 > 默认路径 (~/.byteplus/config.json)
+   * 优先级：构造参数 configPath > BYTEPLUS_CLI_CONFIG_FILE 环境变量 > 默认路径 (~/.byteplus/config.json)
    */
   private resolveConfigPath(): string {
-    // 兼容 Windows（USERPROFILE）和 Unix（HOME）
-    const homeDir = process.env.HOME || process.env.USERPROFILE;
-    if (!homeDir) {
-      throw new Error(
-        `${this.providerName}: HOME / USERPROFILE environment variable is not set; unable to locate config file`,
-      );
+    try {
+      return resolveCliConfigFilePath(this.configPathOverride);
+    } catch (err: any) {
+      throw new Error(`${this.providerName}: ${err.message}`);
     }
-    // 优先使用环境变量指定的配置文件路径
-    const envConfig = loadEnv();
-    const configFilePath = envConfig?.credentials?.configFilePath;
-    if (configFilePath) {
-      return path.resolve(homeDir, configFilePath);
-    }
-
-    return path.resolve(homeDir, ".byteplus/config.json");
   }
 
   private resolveProfileName(configData: any): string {
     return (
+      this.profileOverride ||
       process.env.BYTEPLUS_PROFILE ||
       process.env.BYTEPLUS_CLI_PROFILE ||
       configData?.current ||
@@ -1046,4 +1192,46 @@ export class CLIConfigCredentialProvider implements Provider {
     }
     return new Date(timestamp * 1000);
   }
+}
+
+/**
+ * 与 CLIConfigCredentialProvider 相同，但 console-login / SSO 续期时按共享 cache 协议
+ * （见 CLITokenCacheStore.ts）把刷新后的 token 写回 token cache，供 bp 及其他进程复用。
+ * 适合长期复用同一凭证对象的调用方：首次获取与后续到期续期都会写回。
+ * 写回失败的原因可通过 lastPersistError() 获取，凭证本身不受影响。
+ */
+export class PersistentCLIConfigCredentialProvider extends CLIConfigCredentialProvider {
+  constructor(options: CLIConfigCredentialProviderOptions = {}) {
+    super(options);
+    this.persistTokenCache = true;
+  }
+
+  /**
+   * 返回最近一次续期写回 token cache 失败的原因；未失败、未写回（其他进程正在写回、
+   * cache 已删除或已更新）或非 console-login / SSO 模式时为 undefined。
+   */
+  lastPersistError(): Error | undefined {
+    return this.refreshOutcome.persistError;
+  }
+
+  /** @internal 供 refreshCliCredentials 读取最近一次刷新 / 写回结果。 */
+  getLastRefreshOutcome(): Omit<RefreshCliCredentialsResult, "credentials"> {
+    const { refreshed, persisted, persistError } = this.refreshOutcome;
+    return { refreshed, persisted, persistError };
+  }
+}
+
+/**
+ * 主动解析 CLI profile 的凭证；对 console-login 与 SSO 模式，token 过期时用 refresh_token
+ * 刷新，并按共享 cache 协议写回 token cache，供 bp 及其他进程复用。其他模式不涉及
+ * token cache，直接返回凭证（refreshed 为 false）。
+ *
+ * 默认的 CLIConfigCredentialProvider / DefaultCredentialProvider 只在内存中刷新，不写回 cache。
+ */
+export async function refreshCliCredentials(
+  options: CLIConfigCredentialProviderOptions = {},
+): Promise<RefreshCliCredentialsResult> {
+  const provider = new PersistentCLIConfigCredentialProvider(options);
+  const credentials = await provider.resolveCredentials();
+  return { credentials, ...provider.getLastRefreshOutcome() };
 }
