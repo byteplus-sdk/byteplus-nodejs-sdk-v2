@@ -1,7 +1,7 @@
 {
   "name": "@byteplus/mse",
   "version": "1.0.1",
-  "description": "swagger client for @byteplus/mse",
+  "description": "BytePlus mse SDK for Node.js — part of the unified BytePlus Node.js SDK (@byteplus/*). New projects: install @byteplus/sdk-core together with this package.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.mjs",
@@ -37,5 +37,21 @@
   "sideEffects": false,
   "publishConfig": {
     "registry": "https://registry.npmjs.org"
-  }
+  },
+  "homepage": "https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2#readme",
+  "bugs": {
+    "url": "https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2.git",
+    "directory": "service/mse"
+  },
+  "keywords": [
+    "byteplus",
+    "cloud",
+    "sdk",
+    "nodejs",
+    "mse"
+  ]
 }
