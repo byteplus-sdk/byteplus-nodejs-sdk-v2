@@ -18,6 +18,7 @@ To ensure secure resource access, the BytePlus Node.js SDK supports both explici
 | `CLIConfigCredentialProvider`           | Read `~/.byteplus/config.json` | No                        | Reuse CLI configuration               |
 | `EcsRoleCredentialProvider`             | Read ECS IMDS                    | Yes                       | ECS instance role                     |
 | `DefaultCredentialProvider`             | Default chain wrapper            | Depends on proxy Provider | No AK/SK in business code             |
+| `CLIOrDefaultCredentialProvider`        | CLI profile, else default chain  | Depends on selection      | Behave like the CLI                   |
 
 ### AK/SK Configuration
 
@@ -234,7 +235,8 @@ const client = new ECSClient({
 
 `CLIConfigCredentialProvider` reads from `~/.byteplus/config.json` by default.
 
-- Config file priority: `BYTEPLUS_CLI_CONFIG_FILE` env var > default path `~/.byteplus/config.json`
+- Config file priority: constructor option `configPath` > `BYTEPLUS_CLI_CONFIG_FILE` env var > default path `~/.byteplus/config.json`
+- Profile priority: constructor option `profile` > `BYTEPLUS_PROFILE` / `BYTEPLUS_CLI_PROFILE` > `current` in the config file > `default`
 
 ```typescript
 import { ECSClient } from "@byteplus/ecs";
@@ -245,6 +247,114 @@ const client = new ECSClient({
   region: "ap-southeast-1",
   credentialProvider,
 });
+```
+
+#### Runtime refresh behavior (sso / console-login)
+
+For `sso` and `console-login` profiles the SDK offers two refresh modes:
+
+- **Default (`CLIConfigCredentialProvider` / `DefaultCredentialProvider`): refresh in memory only.**
+  Every time credentials need renewal, the SDK re-reads `~/.byteplus/login/cache/*.json`
+  (console-login, or `BYTEPLUS_LOGIN_CACHE_DIRECTORY`) or `~/.byteplus/sso/cache/*.json`
+  (SSO). If the cached `access_token` is not within its 60-second expiry window it is used
+  directly; otherwise the cached `refresh_token` is used to call OAuth `/token`, and the
+  result is kept in memory only — no file is written. In SSO mode the SDK then calls
+  Portal `GetRoleCredentials` to obtain the STS credentials.
+- **Explicit refresh (`refreshCliCredentials`): refresh and write back to the cache.**
+  Intended for `bp` and other command-line tools that consume CLI credentials: call it at
+  the start of each command; when the `access_token` has expired it is refreshed and
+  written back, so later processes (including the default mode) reuse it instead of
+  refreshing again. The result contains `credentials`, `refreshed`, `persisted` and
+  `persistError`. Other modes (such as `ak`) return the credentials directly with
+  `refreshed` set to `false`.
+
+Explicit refresh follows the shared cache protocol used by `bp` and all language SDKs
+(implementation: [`CLITokenCacheStore.ts`](../packages/sdk-core/src/credentials/CLITokenCacheStore.ts),
+[`CLIConfigCredentialProvider.ts`](../packages/sdk-core/src/credentials/CLIConfigCredentialProvider.ts)):
+
+- The OAuth refresh itself is not locked; the write-back holds `<cache file>.lock`
+  (created atomically with O_EXCL). If the lock already exists, the write-back is skipped;
+  a lock file older than 10 seconds (by modification time) is treated as stale, removed,
+  and acquisition is retried once. The cache is re-read after acquiring the lock; right
+  before the rename the SDK re-checks that the lock is still its own and the cache is
+  byte-identical to the copy re-read under the lock, and abandons the write-back if a
+  login / logout happened in between (credentials are still returned). This narrows,
+  but cannot fully close, the window against a concurrent login / logout: in rare
+  timing, a cache may reappear once after logout, or one new login may be overwritten;
+  simply run `bp logout` / `bp login` again.
+- If the cache has been deleted (`bp logout` / `bp sso logout`) it is not recreated; if it
+  has been updated by another process, the write-back is abandoned. In both cases
+  `persisted` is `false` and `persistError` is `undefined`.
+- The write-back uses the latest on-disk content as the base, overwrites only the
+  refreshed top-level fields, keeps all other fields verbatim (including large integers),
+  and atomically replaces the file via a temporary file + rename.
+- When the write-back fails (directory not writable, disk full, ...), `persistError`
+  carries the reason; the returned credentials are still valid, the cache file is left
+  unchanged, and the next process will refresh again.
+- `bp login` / `bp logout` take precedence: they remove the lock file first and then write
+  or delete the cache. CLI tools built on this SDK can use `saveTokenCacheFile` /
+  `removeTokenCacheFile` (cache paths via `loginTokenCachePath` /
+  `ssoTokenCachePath`) for the same behavior.
+- For long-lived credential objects (e.g. long-running processes), use
+  `PersistentCLIConfigCredentialProvider`; later renewals are written back as well, and
+  `lastPersistError()` returns the most recent write-back failure.
+- The SDK never writes `config.json`; SSO role STS credentials are kept in memory only.
+
+Common behavior of both modes:
+
+- **Logout**: once the cache is deleted, the SDK no longer renews with the in-memory
+  `refresh_token`; STS credentials already obtained remain usable until they expire.
+- **Rejected refresh_token**: when the server rejects the `refresh_token`, the SDK raises
+  an error asking you to run `bp login` (console-login) or `bp sso login` (SSO).
+- **Concurrency**: concurrent calls on the same provider instance share a single
+  resolution / refresh.
+
+```typescript
+import { refreshCliCredentials } from "@byteplus/sdk-core";
+
+// Default config file; profile chosen by BYTEPLUS_PROFILE / BYTEPLUS_CLI_PROFILE > current > default; pass { configPath, profile } to override.
+const result = await refreshCliCredentials();
+if (result.persistError) {
+  // Credentials are usable; they just could not be written back to the cache.
+}
+console.log(result.credentials.accessKeyId);
+```
+
+### CLI Profile or Default Chain Provider
+
+`CLIOrDefaultCredentialProvider` selects credentials the same way the `bp` CLI does:
+it uses a CLI profile when one is selected and falls back to `DefaultCredentialProvider`
+otherwise. It is intended for tools that should behave like `bp` (implementation:
+[`CLIOrDefaultCredentialProvider.ts`](../packages/sdk-core/src/credentials/CLIOrDefaultCredentialProvider.ts)).
+
+Selection happens once, in the constructor (options: `profile`, `configPath`):
+
+1. Load the config file: `configPath` > `BYTEPLUS_CLI_CONFIG_FILE` > `~/.byteplus/config.json`. A missing, unreadable
+   or malformed (non-JSON-object) config file is treated as "no config", like `bp`.
+2. `profile` (trimmed, non-empty) is an explicit selection: the profile must exist, otherwise
+   the constructor throws `profile '<name>' not found in config file.` (also when there is no
+   config file). Source: `explicit`.
+3. Otherwise the first non-empty value of `current` in the config file, `BYTEPLUS_PROFILE`,
+   `BYTEPLUS_CLI_PROFILE` is used (**`current` takes precedence over the environment variables**,
+   unlike `CLIConfigCredentialProvider` used on its own). If that profile exists it is
+   selected (source `current` / `env:BYTEPLUS_PROFILE` / `env:BYTEPLUS_CLI_PROFILE`); if it does not exist the
+   default chain is used, without trying the next candidate.
+4. A selected profile is resolved by `CLIConfigCredentialProvider` with the profile name and
+   config path passed explicitly, so environment AK/SK or profile variables never override it.
+5. With no selected profile: if `BYTEPLUS_DISABLE_DEFAULT_CREDENTIALS=true` the constructor throws; otherwise
+   `DefaultCredentialProvider` is used (source `default-chain`).
+
+The instance exposes read-only `profileName` (`null` for the default chain), `source` and
+`usesDefaultChain`. Like the other providers it refreshes in memory only and writes no files;
+use `refreshCliCredentials` to write the CLI token cache back.
+
+```typescript
+import { ECSClient } from "@byteplus/ecs";
+import { CLIOrDefaultCredentialProvider } from "@byteplus/sdk-core";
+
+const credentialProvider = new CLIOrDefaultCredentialProvider({ profile: process.env.MY_TOOL_PROFILE });
+console.log(credentialProvider.profileName, credentialProvider.source);
+const client = new ECSClient({ region: "ap-southeast-1", credentialProvider });
 ```
 
 ### ECS Role Credential Provider

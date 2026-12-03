@@ -80,6 +80,7 @@ setx BYTEPLUS_SESSION_TOKEN your-session-token /M
 | Variable                     | Description          | Default                     |
 | ---------------------------- | -------------------- | --------------------------- |
 | `BYTEPLUS_CLI_CONFIG_FILE` | CLI config file path | `~/.byteplus/config.json` |
+| `BYTEPLUS_DISABLE_DEFAULT_CREDENTIALS` | Used only by `CLIOrDefaultCredentialProvider`: when set to exactly `true` and no CLI profile is selected, the constructor throws instead of falling back to `DefaultCredentialProvider` | - |
 
 ---
 

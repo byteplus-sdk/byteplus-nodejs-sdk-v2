@@ -1,9 +1,23 @@
 {
   "name": "@byteplus/sdk-monorepo",
   "version": "1.0.0",
-  "description": "BytePlus SDK monorepo",
+  "description": "BytePlus unified Node.js SDK monorepo (@byteplus/*): sdk-core and per-service packages generated from OpenAPI, covering current cloud services.",
   "license": "Apache-2.0",
   "private": true,
+  "homepage": "https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2.git"
+  },
+  "bugs": {
+    "url": "https://github.com/byteplus-sdk/byteplus-nodejs-sdk-v2/issues"
+  },
+  "keywords": [
+    "byteplus",
+    "cloud",
+    "sdk",
+    "nodejs"
+  ],
   "workspaces": [
     "packages/*",
     "service/*",

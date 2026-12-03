@@ -1,15 +1,27 @@
 import type { Clock } from "../types/clock";
-import type { Args, MiddlewareFunction, MiddlewareStackOptions } from "./types";
+import type { Args, MiddlewareContext, MiddlewareFunction, MiddlewareStackOptions } from "./types";
 import { PRIORITY } from "./priority";
 import type { RetryStrategy } from "../types/types";
+import { randomUUID } from "crypto";
+import { isErrorExpiredCreds } from "../utils/retry";
+
+function addRetryHeaders(headers: Record<string, any> | undefined, invocationId: string,
+  attempt: number, maxAttempts: number): Record<string, any> {
+  const next = Object.fromEntries(Object.entries(headers || {}).filter(([name]) =>
+    !["authorization", "x-sdk-invocation-id", "x-sdk-request"].includes(name.toLowerCase())));
+  next["X-Sdk-Invocation-Id"] = invocationId;
+  next["X-Sdk-Request"] = `attempt=${attempt}; max=${maxAttempts}`;
+  return next;
+}
 
 export function createRetryMiddleware(
   clock: Clock,
-  shouldRetry: (error: any) => boolean,
+  shouldRetry: (error: any, context: MiddlewareContext) => boolean,
   calculateRetryDelay: (
     attemptNumber: number,
     retryStrategy?: RetryStrategy
-  ) => number
+  ) => number,
+  refreshCredentials?: (args: Args, context: MiddlewareContext) => Promise<void>
 ): {
   middleware: MiddlewareFunction;
   options: MiddlewareStackOptions;
@@ -30,11 +42,13 @@ export function createRetryMiddleware(
       }
 
       const customRetryStrategy = clientConfig.retryStrategy;
+      const invocationId = randomUUID();
 
       let lastError: any;
 
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
+          args.request.headers = addRetryHeaders(args.request.headers, invocationId, attempt, maxAttempts);
           const result = await next(args);
           return result;
         } catch (error: any) {
@@ -44,9 +58,12 @@ export function createRetryMiddleware(
             attempt < maxAttempts &&
             (customRetryStrategy?.retryIf
               ? customRetryStrategy.retryIf(error)
-              : shouldRetry(error));
+              : shouldRetry(error, context));
           if (!shouldRetryFlag) {
             break;
+          }
+          if (refreshCredentials && isErrorExpiredCreds(error)) {
+            await refreshCredentials(args, context);
           }
 
           let delayMs: number;
