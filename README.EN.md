@@ -2,6 +2,11 @@ English | [中文](README.md)
 
 # BytePlus SDK for Node.js
 
+> BytePlus unified Node.js SDK (npm scope `@byteplus/*`), generated from OpenAPI. It is the only official Node.js SDK line. New projects install `@byteplus/sdk-core` plus the per-service packages they need.
+>
+> - Install: `pnpm add @byteplus/sdk-core @byteplus/ecs` (npm/yarn work too, see below)
+> - Official docs: [SDK Integration Guide (English)](./docs/0-Overview.md) | [中文](./docs/0-Overview-zh.md)
+
 ## Requirements
 
 - Node.js >= 18

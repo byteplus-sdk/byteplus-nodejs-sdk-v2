@@ -80,6 +80,7 @@ setx BYTEPLUS_SESSION_TOKEN your-session-token /M
 | 变量                         | 说明             | 默认值                      |
 | ---------------------------- | ---------------- | --------------------------- |
 | `BYTEPLUS_CLI_CONFIG_FILE` | CLI 配置文件路径 | `~/.byteplus/config.json` |
+| `BYTEPLUS_DISABLE_DEFAULT_CREDENTIALS` | 仅 `CLIOrDefaultCredentialProvider` 使用：值恰为 `true` 且未选中 CLI profile 时构造抛错，不回落到 `DefaultCredentialProvider` | - |
 
 ---
 
