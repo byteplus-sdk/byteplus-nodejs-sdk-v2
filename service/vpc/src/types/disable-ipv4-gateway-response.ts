@@ -24,5 +24,11 @@ export interface DisableIpv4GatewayResponse {
      * @type {string}
      * @memberof DisableIpv4GatewayResponse
      */
+    AsyncTaskId?: string;
+
+    /**
+     * @type {string}
+     * @memberof DisableIpv4GatewayResponse
+     */
     RequestId?: string;
 }

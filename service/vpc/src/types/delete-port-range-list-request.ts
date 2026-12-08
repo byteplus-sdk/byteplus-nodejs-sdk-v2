@@ -16,19 +16,19 @@
  * 
  *
  * @export
- * @interface DescribeIpamCloudMonitorDimensionsRequest
+ * @interface DeletePortRangeListRequest
  */
-export interface DescribeIpamCloudMonitorDimensionsRequest {
+export interface DeletePortRangeListRequest {
 
     /**
      * @type {string}
-     * @memberof DescribeIpamCloudMonitorDimensionsRequest
+     * @memberof DeletePortRangeListRequest
      */
-    IpamScopeId: string;
+    ClientToken?: string;
 
     /**
      * @type {string}
-     * @memberof DescribeIpamCloudMonitorDimensionsRequest
+     * @memberof DeletePortRangeListRequest
      */
-    TargetName: string;
+    PortRangeListId: string;
 }

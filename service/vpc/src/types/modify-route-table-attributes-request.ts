@@ -27,6 +27,12 @@ export interface ModifyRouteTableAttributesRequest {
     Description?: string;
 
     /**
+     * @type {boolean}
+     * @memberof ModifyRouteTableAttributesRequest
+     */
+    EnablePropagation?: boolean;
+
+    /**
      * @type {string}
      * @memberof ModifyRouteTableAttributesRequest
      */

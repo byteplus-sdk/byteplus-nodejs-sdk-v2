@@ -12,6 +12,7 @@
  * Do not edit the class manually.
  */
 
+import { PortRangeListForDescribeSecurityGroupAttributesOutput } from './port-range-list-for-describe-security-group-attributes-output';
  /**
  * 
  *
@@ -55,6 +56,12 @@ export interface PermissionForDescribeSecurityGroupAttributesOutput {
      * @memberof PermissionForDescribeSecurityGroupAttributesOutput
      */
     PortEnd?: number;
+
+    /**
+     * @type {PortRangeListForDescribeSecurityGroupAttributesOutput}
+     * @memberof PermissionForDescribeSecurityGroupAttributesOutput
+     */
+    PortRangeList?: PortRangeListForDescribeSecurityGroupAttributesOutput;
 
     /**
      * @type {number}

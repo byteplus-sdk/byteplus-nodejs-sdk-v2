@@ -61,6 +61,12 @@ export interface CreateVpcRequest {
      * @type {string}
      * @memberof CreateVpcRequest
      */
+    Ipv4IpamPoolId?: string;
+
+    /**
+     * @type {string}
+     * @memberof CreateVpcRequest
+     */
     Ipv6CidrBlock?: string;
 
     /**

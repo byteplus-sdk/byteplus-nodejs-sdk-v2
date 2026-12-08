@@ -88,6 +88,8 @@ import { CreateNetworkAclRequest } from './types/index';
 import { CreateNetworkAclResponse } from './types/index';
 import { CreateNetworkInterfaceRequest } from './types/index';
 import { CreateNetworkInterfaceResponse } from './types/index';
+import { CreatePortRangeListRequest } from './types/index';
+import { CreatePortRangeListResponse } from './types/index';
 import { CreatePrefixListRequest } from './types/index';
 import { CreatePrefixListResponse } from './types/index';
 import { CreateRouteEntryRequest } from './types/index';
@@ -140,6 +142,8 @@ import { DeleteNetworkAclRequest } from './types/index';
 import { DeleteNetworkAclResponse } from './types/index';
 import { DeleteNetworkInterfaceRequest } from './types/index';
 import { DeleteNetworkInterfaceResponse } from './types/index';
+import { DeletePortRangeListRequest } from './types/index';
+import { DeletePortRangeListResponse } from './types/index';
 import { DeletePrefixListRequest } from './types/index';
 import { DeletePrefixListResponse } from './types/index';
 import { DeleteRouteEntryRequest } from './types/index';
@@ -184,8 +188,6 @@ import { DescribeIpAddressPoolCidrBlocksRequest } from './types/index';
 import { DescribeIpAddressPoolCidrBlocksResponse } from './types/index';
 import { DescribeIpAddressPoolsRequest } from './types/index';
 import { DescribeIpAddressPoolsResponse } from './types/index';
-import { DescribeIpamCloudMonitorDimensionsRequest } from './types/index';
-import { DescribeIpamCloudMonitorDimensionsResponse } from './types/index';
 import { DescribeIpamDiscoveredResourceCidrsRequest } from './types/index';
 import { DescribeIpamDiscoveredResourceCidrsResponse } from './types/index';
 import { DescribeIpamOrganizationAccountRequest } from './types/index';
@@ -228,6 +230,10 @@ import { DescribeNetworkInterfaceAttributesRequest } from './types/index';
 import { DescribeNetworkInterfaceAttributesResponse } from './types/index';
 import { DescribeNetworkInterfacesRequest } from './types/index';
 import { DescribeNetworkInterfacesResponse } from './types/index';
+import { DescribePortRangeListAssociationsRequest } from './types/index';
+import { DescribePortRangeListAssociationsResponse } from './types/index';
+import { DescribePortRangeListsRequest } from './types/index';
+import { DescribePortRangeListsResponse } from './types/index';
 import { DescribePrefixListAssociationsRequest } from './types/index';
 import { DescribePrefixListAssociationsResponse } from './types/index';
 import { DescribePrefixListEntriesRequest } from './types/index';
@@ -334,6 +340,8 @@ import { ModifyNetworkAclAttributesRequest } from './types/index';
 import { ModifyNetworkAclAttributesResponse } from './types/index';
 import { ModifyNetworkInterfaceAttributesRequest } from './types/index';
 import { ModifyNetworkInterfaceAttributesResponse } from './types/index';
+import { ModifyPortRangeListRequest } from './types/index';
+import { ModifyPortRangeListResponse } from './types/index';
 import { ModifyPrefixListRequest } from './types/index';
 import { ModifyPrefixListResponse } from './types/index';
 import { ModifyRouteEntryRequest } from './types/index';
@@ -364,6 +372,8 @@ import { ModifyVpcAttributesRequest } from './types/index';
 import { ModifyVpcAttributesResponse } from './types/index';
 import { ProvisionIpamPoolCidrRequest } from './types/index';
 import { ProvisionIpamPoolCidrResponse } from './types/index';
+import { PublishRouteEntriesToDxgwRequest } from './types/index';
+import { PublishRouteEntriesToDxgwResponse } from './types/index';
 import { ReleaseEipAddressRequest } from './types/index';
 import { ReleaseEipAddressResponse } from './types/index';
 import { ReleaseIpamPoolAllocationRequest } from './types/index';
@@ -396,6 +406,8 @@ import { UntagResourcesRequest } from './types/index';
 import { UntagResourcesResponse } from './types/index';
 import { UpdateNetworkAclEntriesRequest } from './types/index';
 import { UpdateNetworkAclEntriesResponse } from './types/index';
+import { WithdrawRouteEntriesFromDxgwRequest } from './types/index';
+import { WithdrawRouteEntriesFromDxgwResponse } from './types/index';
 
 // ============================================================================
 // Output Type Definitions
@@ -437,6 +449,7 @@ export type CreateIpv6EgressOnlyRuleCommandOutput = CommandOutput<CreateIpv6Egre
 export type CreateIpv6GatewayCommandOutput = CommandOutput<CreateIpv6GatewayResponse>;
 export type CreateNetworkAclCommandOutput = CommandOutput<CreateNetworkAclResponse>;
 export type CreateNetworkInterfaceCommandOutput = CommandOutput<CreateNetworkInterfaceResponse>;
+export type CreatePortRangeListCommandOutput = CommandOutput<CreatePortRangeListResponse>;
 export type CreatePrefixListCommandOutput = CommandOutput<CreatePrefixListResponse>;
 export type CreateRouteEntryCommandOutput = CommandOutput<CreateRouteEntryResponse>;
 export type CreateRouteTableCommandOutput = CommandOutput<CreateRouteTableResponse>;
@@ -463,6 +476,7 @@ export type DeleteIpv6EgressOnlyRuleCommandOutput = CommandOutput<DeleteIpv6Egre
 export type DeleteIpv6GatewayCommandOutput = CommandOutput<DeleteIpv6GatewayResponse>;
 export type DeleteNetworkAclCommandOutput = CommandOutput<DeleteNetworkAclResponse>;
 export type DeleteNetworkInterfaceCommandOutput = CommandOutput<DeleteNetworkInterfaceResponse>;
+export type DeletePortRangeListCommandOutput = CommandOutput<DeletePortRangeListResponse>;
 export type DeletePrefixListCommandOutput = CommandOutput<DeletePrefixListResponse>;
 export type DeleteRouteEntryCommandOutput = CommandOutput<DeleteRouteEntryResponse>;
 export type DeleteRouteTableCommandOutput = CommandOutput<DeleteRouteTableResponse>;
@@ -485,7 +499,6 @@ export type DescribeInstanceGroupsCommandOutput = CommandOutput<DescribeInstance
 export type DescribeIpAddressPoolAttributesCommandOutput = CommandOutput<DescribeIpAddressPoolAttributesResponse>;
 export type DescribeIpAddressPoolCidrBlocksCommandOutput = CommandOutput<DescribeIpAddressPoolCidrBlocksResponse>;
 export type DescribeIpAddressPoolsCommandOutput = CommandOutput<DescribeIpAddressPoolsResponse>;
-export type DescribeIpamCloudMonitorDimensionsCommandOutput = CommandOutput<DescribeIpamCloudMonitorDimensionsResponse>;
 export type DescribeIpamDiscoveredResourceCidrsCommandOutput = CommandOutput<DescribeIpamDiscoveredResourceCidrsResponse>;
 export type DescribeIpamOrganizationAccountCommandOutput = CommandOutput<DescribeIpamOrganizationAccountResponse>;
 export type DescribeIpamPoolAllocationsCommandOutput = CommandOutput<DescribeIpamPoolAllocationsResponse>;
@@ -507,6 +520,8 @@ export type DescribeNetworkAclAttributesCommandOutput = CommandOutput<DescribeNe
 export type DescribeNetworkAclsCommandOutput = CommandOutput<DescribeNetworkAclsResponse>;
 export type DescribeNetworkInterfaceAttributesCommandOutput = CommandOutput<DescribeNetworkInterfaceAttributesResponse>;
 export type DescribeNetworkInterfacesCommandOutput = CommandOutput<DescribeNetworkInterfacesResponse>;
+export type DescribePortRangeListAssociationsCommandOutput = CommandOutput<DescribePortRangeListAssociationsResponse>;
+export type DescribePortRangeListsCommandOutput = CommandOutput<DescribePortRangeListsResponse>;
 export type DescribePrefixListAssociationsCommandOutput = CommandOutput<DescribePrefixListAssociationsResponse>;
 export type DescribePrefixListEntriesCommandOutput = CommandOutput<DescribePrefixListEntriesResponse>;
 export type DescribePrefixListsCommandOutput = CommandOutput<DescribePrefixListsResponse>;
@@ -560,6 +575,7 @@ export type ModifyIpv6EgressOnlyRuleAttributeCommandOutput = CommandOutput<Modif
 export type ModifyIpv6GatewayAttributeCommandOutput = CommandOutput<ModifyIpv6GatewayAttributeResponse>;
 export type ModifyNetworkAclAttributesCommandOutput = CommandOutput<ModifyNetworkAclAttributesResponse>;
 export type ModifyNetworkInterfaceAttributesCommandOutput = CommandOutput<ModifyNetworkInterfaceAttributesResponse>;
+export type ModifyPortRangeListCommandOutput = CommandOutput<ModifyPortRangeListResponse>;
 export type ModifyPrefixListCommandOutput = CommandOutput<ModifyPrefixListResponse>;
 export type ModifyRouteEntryCommandOutput = CommandOutput<ModifyRouteEntryResponse>;
 export type ModifyRouteTableAttributesCommandOutput = CommandOutput<ModifyRouteTableAttributesResponse>;
@@ -575,6 +591,7 @@ export type ModifyTrafficMirrorSessionAttributesCommandOutput = CommandOutput<Mo
 export type ModifyTrafficMirrorTargetAttributesCommandOutput = CommandOutput<ModifyTrafficMirrorTargetAttributesResponse>;
 export type ModifyVpcAttributesCommandOutput = CommandOutput<ModifyVpcAttributesResponse>;
 export type ProvisionIpamPoolCidrCommandOutput = CommandOutput<ProvisionIpamPoolCidrResponse>;
+export type PublishRouteEntriesToDxgwCommandOutput = CommandOutput<PublishRouteEntriesToDxgwResponse>;
 export type ReleaseEipAddressCommandOutput = CommandOutput<ReleaseEipAddressResponse>;
 export type ReleaseIpamPoolAllocationCommandOutput = CommandOutput<ReleaseIpamPoolAllocationResponse>;
 export type ReleaseIpv6AddressBandwidthCommandOutput = CommandOutput<ReleaseIpv6AddressBandwidthResponse>;
@@ -591,6 +608,7 @@ export type UnassignPrivateIpAddressesCommandOutput = CommandOutput<UnassignPriv
 export type UntagIpamResourcesCommandOutput = CommandOutput<UntagIpamResourcesResponse>;
 export type UntagResourcesCommandOutput = CommandOutput<UntagResourcesResponse>;
 export type UpdateNetworkAclEntriesCommandOutput = CommandOutput<UpdateNetworkAclEntriesResponse>;
+export type WithdrawRouteEntriesFromDxgwCommandOutput = CommandOutput<WithdrawRouteEntriesFromDxgwResponse>;
 
 /**
  * VPCClient Service Client
@@ -1161,6 +1179,21 @@ export class CreateNetworkInterfaceCommand extends Command<
   }
 }
 /**
+ * Command to CreatePortRangeList
+ */
+export class CreatePortRangeListCommand extends Command<
+  CreatePortRangeListRequest,
+  CreatePortRangeListCommandOutput,
+  'CreatePortRangeListCommand'
+> {
+  static readonly metaPath = '/CreatePortRangeList/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: CreatePortRangeListRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(CreatePortRangeListCommand.metaPath);
+  }
+}
+/**
  * Command to CreatePrefixList
  */
 export class CreatePrefixListCommand extends Command<
@@ -1551,6 +1584,21 @@ export class DeleteNetworkInterfaceCommand extends Command<
   }
 }
 /**
+ * Command to DeletePortRangeList
+ */
+export class DeletePortRangeListCommand extends Command<
+  DeletePortRangeListRequest,
+  DeletePortRangeListCommandOutput,
+  'DeletePortRangeListCommand'
+> {
+  static readonly metaPath = '/DeletePortRangeList/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: DeletePortRangeListRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(DeletePortRangeListCommand.metaPath);
+  }
+}
+/**
  * Command to DeletePrefixList
  */
 export class DeletePrefixListCommand extends Command<
@@ -1881,21 +1929,6 @@ export class DescribeIpAddressPoolsCommand extends Command<
   }
 }
 /**
- * Command to DescribeIpamCloudMonitorDimensions
- */
-export class DescribeIpamCloudMonitorDimensionsCommand extends Command<
-  DescribeIpamCloudMonitorDimensionsRequest,
-  DescribeIpamCloudMonitorDimensionsCommandOutput,
-  'DescribeIpamCloudMonitorDimensionsCommand'
-> {
-  static readonly metaPath = '/DescribeIpamCloudMonitorDimensions/2020-04-01/vpc/get/text_plain/';
-
-  constructor(input: DescribeIpamCloudMonitorDimensionsRequest) {
-    super(input);
-    this.requestConfig = buildRequestConfigFromMetaPath(DescribeIpamCloudMonitorDimensionsCommand.metaPath);
-  }
-}
-/**
  * Command to DescribeIpamDiscoveredResourceCidrs
  */
 export class DescribeIpamDiscoveredResourceCidrsCommand extends Command<
@@ -2208,6 +2241,36 @@ export class DescribeNetworkInterfacesCommand extends Command<
   constructor(input: DescribeNetworkInterfacesRequest) {
     super(input);
     this.requestConfig = buildRequestConfigFromMetaPath(DescribeNetworkInterfacesCommand.metaPath);
+  }
+}
+/**
+ * Command to DescribePortRangeListAssociations
+ */
+export class DescribePortRangeListAssociationsCommand extends Command<
+  DescribePortRangeListAssociationsRequest,
+  DescribePortRangeListAssociationsCommandOutput,
+  'DescribePortRangeListAssociationsCommand'
+> {
+  static readonly metaPath = '/DescribePortRangeListAssociations/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: DescribePortRangeListAssociationsRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(DescribePortRangeListAssociationsCommand.metaPath);
+  }
+}
+/**
+ * Command to DescribePortRangeLists
+ */
+export class DescribePortRangeListsCommand extends Command<
+  DescribePortRangeListsRequest,
+  DescribePortRangeListsCommandOutput,
+  'DescribePortRangeListsCommand'
+> {
+  static readonly metaPath = '/DescribePortRangeLists/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: DescribePortRangeListsRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(DescribePortRangeListsCommand.metaPath);
   }
 }
 /**
@@ -3006,6 +3069,21 @@ export class ModifyNetworkInterfaceAttributesCommand extends Command<
   }
 }
 /**
+ * Command to ModifyPortRangeList
+ */
+export class ModifyPortRangeListCommand extends Command<
+  ModifyPortRangeListRequest,
+  ModifyPortRangeListCommandOutput,
+  'ModifyPortRangeListCommand'
+> {
+  static readonly metaPath = '/ModifyPortRangeList/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: ModifyPortRangeListRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(ModifyPortRangeListCommand.metaPath);
+  }
+}
+/**
  * Command to ModifyPrefixList
  */
 export class ModifyPrefixListCommand extends Command<
@@ -3228,6 +3306,21 @@ export class ProvisionIpamPoolCidrCommand extends Command<
   constructor(input: ProvisionIpamPoolCidrRequest) {
     super(input);
     this.requestConfig = buildRequestConfigFromMetaPath(ProvisionIpamPoolCidrCommand.metaPath);
+  }
+}
+/**
+ * Command to PublishRouteEntriesToDxgw
+ */
+export class PublishRouteEntriesToDxgwCommand extends Command<
+  PublishRouteEntriesToDxgwRequest,
+  PublishRouteEntriesToDxgwCommandOutput,
+  'PublishRouteEntriesToDxgwCommand'
+> {
+  static readonly metaPath = '/PublishRouteEntriesToDxgw/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: PublishRouteEntriesToDxgwRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(PublishRouteEntriesToDxgwCommand.metaPath);
   }
 }
 /**
@@ -3470,6 +3563,21 @@ export class UpdateNetworkAclEntriesCommand extends Command<
     this.requestConfig = buildRequestConfigFromMetaPath(UpdateNetworkAclEntriesCommand.metaPath);
   }
 }
+/**
+ * Command to WithdrawRouteEntriesFromDxgw
+ */
+export class WithdrawRouteEntriesFromDxgwCommand extends Command<
+  WithdrawRouteEntriesFromDxgwRequest,
+  WithdrawRouteEntriesFromDxgwCommandOutput,
+  'WithdrawRouteEntriesFromDxgwCommand'
+> {
+  static readonly metaPath = '/WithdrawRouteEntriesFromDxgw/2020-04-01/vpc/get/text_plain/';
+
+  constructor(input: WithdrawRouteEntriesFromDxgwRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(WithdrawRouteEntriesFromDxgwCommand.metaPath);
+  }
+}
 
 export default {
   VPCClient,
@@ -3510,6 +3618,7 @@ export default {
   CreateIpv6GatewayCommand,
   CreateNetworkAclCommand,
   CreateNetworkInterfaceCommand,
+  CreatePortRangeListCommand,
   CreatePrefixListCommand,
   CreateRouteEntryCommand,
   CreateRouteTableCommand,
@@ -3536,6 +3645,7 @@ export default {
   DeleteIpv6GatewayCommand,
   DeleteNetworkAclCommand,
   DeleteNetworkInterfaceCommand,
+  DeletePortRangeListCommand,
   DeletePrefixListCommand,
   DeleteRouteEntryCommand,
   DeleteRouteTableCommand,
@@ -3558,7 +3668,6 @@ export default {
   DescribeIpAddressPoolAttributesCommand,
   DescribeIpAddressPoolCidrBlocksCommand,
   DescribeIpAddressPoolsCommand,
-  DescribeIpamCloudMonitorDimensionsCommand,
   DescribeIpamDiscoveredResourceCidrsCommand,
   DescribeIpamOrganizationAccountCommand,
   DescribeIpamPoolAllocationsCommand,
@@ -3580,6 +3689,8 @@ export default {
   DescribeNetworkAclsCommand,
   DescribeNetworkInterfaceAttributesCommand,
   DescribeNetworkInterfacesCommand,
+  DescribePortRangeListAssociationsCommand,
+  DescribePortRangeListsCommand,
   DescribePrefixListAssociationsCommand,
   DescribePrefixListEntriesCommand,
   DescribePrefixListsCommand,
@@ -3633,6 +3744,7 @@ export default {
   ModifyIpv6GatewayAttributeCommand,
   ModifyNetworkAclAttributesCommand,
   ModifyNetworkInterfaceAttributesCommand,
+  ModifyPortRangeListCommand,
   ModifyPrefixListCommand,
   ModifyRouteEntryCommand,
   ModifyRouteTableAttributesCommand,
@@ -3648,6 +3760,7 @@ export default {
   ModifyTrafficMirrorTargetAttributesCommand,
   ModifyVpcAttributesCommand,
   ProvisionIpamPoolCidrCommand,
+  PublishRouteEntriesToDxgwCommand,
   ReleaseEipAddressCommand,
   ReleaseIpamPoolAllocationCommand,
   ReleaseIpv6AddressBandwidthCommand,
@@ -3664,4 +3777,5 @@ export default {
   UntagIpamResourcesCommand,
   UntagResourcesCommand,
   UpdateNetworkAclEntriesCommand,
+  WithdrawRouteEntriesFromDxgwCommand,
 };

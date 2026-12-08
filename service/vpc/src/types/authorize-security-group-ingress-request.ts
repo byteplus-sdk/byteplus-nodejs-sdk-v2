@@ -48,13 +48,19 @@ export interface AuthorizeSecurityGroupIngressRequest {
      * @type {number}
      * @memberof AuthorizeSecurityGroupIngressRequest
      */
-    PortEnd: number;
+    PortEnd?: number;
+
+    /**
+     * @type {string}
+     * @memberof AuthorizeSecurityGroupIngressRequest
+     */
+    PortRangeListId?: string;
 
     /**
      * @type {number}
      * @memberof AuthorizeSecurityGroupIngressRequest
      */
-    PortStart: number;
+    PortStart?: number;
 
     /**
      * @type {string}
