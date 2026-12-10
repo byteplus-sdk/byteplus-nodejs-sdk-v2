@@ -52,6 +52,12 @@ export interface DescribeIpamPoolsRequest {
     IpamScopeId?: string;
 
     /**
+     * @type {boolean}
+     * @memberof DescribeIpamPoolsRequest
+     */
+    IsShared?: boolean;
+
+    /**
      * @type {number}
      * @memberof DescribeIpamPoolsRequest
      */

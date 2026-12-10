@@ -16,25 +16,19 @@
  * 
  *
  * @export
- * @interface ValueForDescribeIpamCloudMonitorDimensionsOutput
+ * @interface DeletePortRangeListResponse
  */
-export interface ValueForDescribeIpamCloudMonitorDimensionsOutput {
+export interface DeletePortRangeListResponse {
 
     /**
      * @type {string}
-     * @memberof ValueForDescribeIpamCloudMonitorDimensionsOutput
+     * @memberof DeletePortRangeListResponse
      */
-    DescriptionCN?: string;
+    AsyncTaskId?: string;
 
     /**
      * @type {string}
-     * @memberof ValueForDescribeIpamCloudMonitorDimensionsOutput
+     * @memberof DeletePortRangeListResponse
      */
-    DescriptionEN?: string;
-
-    /**
-     * @type {string}
-     * @memberof ValueForDescribeIpamCloudMonitorDimensionsOutput
-     */
-    Value?: string;
+    RequestId?: string;
 }

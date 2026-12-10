@@ -71,6 +71,8 @@ export * from './modify-nat-ip-attributes-request';
 export * from './modify-nat-ip-attributes-response';
 export * from './modify-nat-ip-limit-rule-attributes-request';
 export * from './modify-nat-ip-limit-rule-attributes-response';
+export * from './modify-nat-proxy-attributes-request';
+export * from './modify-nat-proxy-attributes-response';
 export * from './modify-nat-proxy-rule-attributes-request';
 export * from './modify-nat-proxy-rule-attributes-response';
 export * from './modify-session-log-request';

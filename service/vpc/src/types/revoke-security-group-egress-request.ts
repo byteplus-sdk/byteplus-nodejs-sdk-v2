@@ -42,13 +42,19 @@ export interface RevokeSecurityGroupEgressRequest {
      * @type {number}
      * @memberof RevokeSecurityGroupEgressRequest
      */
-    PortEnd: number;
+    PortEnd?: number;
+
+    /**
+     * @type {string}
+     * @memberof RevokeSecurityGroupEgressRequest
+     */
+    PortRangeListId?: string;
 
     /**
      * @type {number}
      * @memberof RevokeSecurityGroupEgressRequest
      */
-    PortStart: number;
+    PortStart?: number;
 
     /**
      * @type {string}

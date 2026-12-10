@@ -24,5 +24,11 @@ export interface DisassociateIpamResourceDiscoveryResponse {
      * @type {string}
      * @memberof DisassociateIpamResourceDiscoveryResponse
      */
+    AsyncTaskId?: string;
+
+    /**
+     * @type {string}
+     * @memberof DisassociateIpamResourceDiscoveryResponse
+     */
     RequestId?: string;
 }

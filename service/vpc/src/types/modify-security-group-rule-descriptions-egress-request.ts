@@ -42,13 +42,19 @@ export interface ModifySecurityGroupRuleDescriptionsEgressRequest {
      * @type {number}
      * @memberof ModifySecurityGroupRuleDescriptionsEgressRequest
      */
-    PortEnd: number;
+    PortEnd?: number;
+
+    /**
+     * @type {string}
+     * @memberof ModifySecurityGroupRuleDescriptionsEgressRequest
+     */
+    PortRangeListId?: string;
 
     /**
      * @type {number}
      * @memberof ModifySecurityGroupRuleDescriptionsEgressRequest
      */
-    PortStart: number;
+    PortStart?: number;
 
     /**
      * @type {string}

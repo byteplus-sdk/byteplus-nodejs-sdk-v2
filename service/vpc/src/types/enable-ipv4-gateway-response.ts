@@ -24,5 +24,11 @@ export interface EnableIpv4GatewayResponse {
      * @type {string}
      * @memberof EnableIpv4GatewayResponse
      */
+    AsyncTaskId?: string;
+
+    /**
+     * @type {string}
+     * @memberof EnableIpv4GatewayResponse
+     */
     RequestId?: string;
 }
