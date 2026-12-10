@@ -12,6 +12,7 @@
  * Do not edit the class manually.
  */
 
+import { TagForCreateIpamPoolInput } from './tag-for-create-ipam-pool-input';
  /**
  * 
  *
@@ -79,4 +80,10 @@ export interface CreateIpamPoolRequest {
      * @memberof CreateIpamPoolRequest
      */
     SourceIpamPoolId?: string;
+
+    /**
+     * @type {Array<TagForCreateIpamPoolInput>}
+     * @memberof CreateIpamPoolRequest
+     */
+    Tags?: Array<TagForCreateIpamPoolInput>;
 }

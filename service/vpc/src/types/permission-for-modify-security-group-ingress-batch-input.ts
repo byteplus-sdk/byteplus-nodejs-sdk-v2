@@ -48,13 +48,19 @@ export interface PermissionForModifySecurityGroupIngressBatchInput {
      * @type {string}
      * @memberof PermissionForModifySecurityGroupIngressBatchInput
      */
-    PortEnd: string;
+    PortEnd?: string;
 
     /**
      * @type {string}
      * @memberof PermissionForModifySecurityGroupIngressBatchInput
      */
-    PortStart: string;
+    PortRangeListId?: string;
+
+    /**
+     * @type {string}
+     * @memberof PermissionForModifySecurityGroupIngressBatchInput
+     */
+    PortStart?: string;
 
     /**
      * @type {string}

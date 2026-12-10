@@ -24,6 +24,12 @@ export interface AssociateIpamResourceDiscoveryResponse {
      * @type {string}
      * @memberof AssociateIpamResourceDiscoveryResponse
      */
+    AsyncTaskId?: string;
+
+    /**
+     * @type {string}
+     * @memberof AssociateIpamResourceDiscoveryResponse
+     */
     IpamResourceDiscoveryAssociationId?: string;
 
     /**

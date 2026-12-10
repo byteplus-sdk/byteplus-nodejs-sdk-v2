@@ -12,6 +12,7 @@
  * Do not edit the class manually.
  */
 
+import { TagForCreateIpamScopeInput } from './tag-for-create-ipam-scope-input';
  /**
  * 
  *
@@ -43,4 +44,10 @@ export interface CreateIpamScopeRequest {
      * @memberof CreateIpamScopeRequest
      */
     IpamScopeType?: string;
+
+    /**
+     * @type {Array<TagForCreateIpamScopeInput>}
+     * @memberof CreateIpamScopeRequest
+     */
+    Tags?: Array<TagForCreateIpamScopeInput>;
 }

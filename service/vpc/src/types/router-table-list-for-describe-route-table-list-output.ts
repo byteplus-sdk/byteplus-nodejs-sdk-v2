@@ -46,6 +46,12 @@ export interface RouterTableListForDescribeRouteTableListOutput {
     Description?: string;
 
     /**
+     * @type {boolean}
+     * @memberof RouterTableListForDescribeRouteTableListOutput
+     */
+    EnablePropagation?: boolean;
+
+    /**
      * @type {string}
      * @memberof RouterTableListForDescribeRouteTableListOutput
      */

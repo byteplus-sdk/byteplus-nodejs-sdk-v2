@@ -36,6 +36,12 @@ export interface RouteEntryForDescribeRouteEntryListOutput {
      * @type {string}
      * @memberof RouteEntryForDescribeRouteEntryListOutput
      */
+    DxgwPublishStatus?: string;
+
+    /**
+     * @type {string}
+     * @memberof RouteEntryForDescribeRouteEntryListOutput
+     */
     NextHopId?: string;
 
     /**
