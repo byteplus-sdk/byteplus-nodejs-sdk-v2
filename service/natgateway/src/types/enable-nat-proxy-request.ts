@@ -21,6 +21,30 @@
 export interface EnableNatProxyRequest {
 
     /**
+     * @type {string}
+     * @memberof EnableNatProxyRequest
+     */
+    DefaultEgressEipIds?: string;
+
+    /**
+     * @type {string}
+     * @memberof EnableNatProxyRequest
+     */
+    DefaultProxyRuleAction?: string;
+
+    /**
+     * @type {string}
+     * @memberof EnableNatProxyRequest
+     */
+    DefaultProxyRuleEgressType?: string;
+
+    /**
+     * @type {string}
+     * @memberof EnableNatProxyRequest
+     */
+    DefaultProxyRuleEipIds?: string;
+
+    /**
      * @type {Array<number>}
      * @memberof EnableNatProxyRequest
      */

@@ -84,6 +84,8 @@ import { ModifyNatIpAttributesRequest } from './types/index';
 import { ModifyNatIpAttributesResponse } from './types/index';
 import { ModifyNatIpLimitRuleAttributesRequest } from './types/index';
 import { ModifyNatIpLimitRuleAttributesResponse } from './types/index';
+import { ModifyNatProxyAttributesRequest } from './types/index';
+import { ModifyNatProxyAttributesResponse } from './types/index';
 import { ModifyNatProxyRuleAttributesRequest } from './types/index';
 import { ModifyNatProxyRuleAttributesResponse } from './types/index';
 import { ModifySessionLogRequest } from './types/index';
@@ -133,6 +135,7 @@ export type ModifyDnatEntryAttributesCommandOutput = CommandOutput<ModifyDnatEnt
 export type ModifyNatGatewayAttributesCommandOutput = CommandOutput<ModifyNatGatewayAttributesResponse>;
 export type ModifyNatIpAttributesCommandOutput = CommandOutput<ModifyNatIpAttributesResponse>;
 export type ModifyNatIpLimitRuleAttributesCommandOutput = CommandOutput<ModifyNatIpLimitRuleAttributesResponse>;
+export type ModifyNatProxyAttributesCommandOutput = CommandOutput<ModifyNatProxyAttributesResponse>;
 export type ModifyNatProxyRuleAttributesCommandOutput = CommandOutput<ModifyNatProxyRuleAttributesResponse>;
 export type ModifySessionLogCommandOutput = CommandOutput<ModifySessionLogResponse>;
 export type ModifySnatEntryAttributesCommandOutput = CommandOutput<ModifySnatEntryAttributesResponse>;
@@ -678,6 +681,21 @@ export class ModifyNatIpLimitRuleAttributesCommand extends Command<
   }
 }
 /**
+ * Command to ModifyNatProxyAttributes
+ */
+export class ModifyNatProxyAttributesCommand extends Command<
+  ModifyNatProxyAttributesRequest,
+  ModifyNatProxyAttributesCommandOutput,
+  'ModifyNatProxyAttributesCommand'
+> {
+  static readonly metaPath = '/ModifyNatProxyAttributes/2020-04-01/natgateway/get/text_plain/';
+
+  constructor(input: ModifyNatProxyAttributesRequest) {
+    super(input);
+    this.requestConfig = buildRequestConfigFromMetaPath(ModifyNatProxyAttributesCommand.metaPath);
+  }
+}
+/**
  * Command to ModifyNatProxyRuleAttributes
  */
 export class ModifyNatProxyRuleAttributesCommand extends Command<
@@ -790,6 +808,7 @@ export default {
   ModifyNatGatewayAttributesCommand,
   ModifyNatIpAttributesCommand,
   ModifyNatIpLimitRuleAttributesCommand,
+  ModifyNatProxyAttributesCommand,
   ModifyNatProxyRuleAttributesCommand,
   ModifySessionLogCommand,
   ModifySnatEntryAttributesCommand,
