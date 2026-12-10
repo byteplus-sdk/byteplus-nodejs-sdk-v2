@@ -24,5 +24,11 @@ export interface EnableNatProxyResponse {
      * @type {string}
      * @memberof EnableNatProxyResponse
      */
+    ProxyRuleId?: string;
+
+    /**
+     * @type {string}
+     * @memberof EnableNatProxyResponse
+     */
     RequestId?: string;
 }
